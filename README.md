@@ -1,6 +1,6 @@
 # GC2Wiimote Classic Controller fix for RVLoader v2.1
 
-#I AM NOT RESPONSIBLE FOR ANY DAMAGE.
+# I AM NOT RESPONSIBLE FOR ANY DAMAGE.
 
 Binary patch for the closed-source `bt.bin` module (Hiidra) in RVLoader v2.1
 that makes the **Classic Controller** mode of GC2Wiimote actually work.
