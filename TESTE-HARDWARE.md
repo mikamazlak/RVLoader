@@ -16,20 +16,23 @@
 
 Confirmação do Hyuk na conversa em 2026-12-17: "O COD TA FUNCIONANDO 😭"
 
-# Reteste em hardware real — 2026-12-20
+# Hardware retest (2026-12-20)
 
-- **Patch:** Build B (Plus/HOME corrigidos), SHA-256
+- **Patch:** Build B (Plus/HOME corrected), SHA-256
   `fe4b52dec69a940c349184ca3e7303bc765e0fe39f95d8fe4ffd85ab76b89490`,
-  comparado com o build acima (Build A). Bluetooth = No, GC2Wiimote = Yes,
-  extensão Classic.
-- **Super Smash Bros. Brawl:** no Build A, Start (mapeado para Plus) abria
-  o menu HOME e Z+Start (mapeado para HOME) agia como Plus. No Build B,
-  Start pausou o jogo e Z+Start abriu o menu HOME. O mesmo controle aparece
-  duas vezes (GameCube nativo e Classic virtual), mesmo com PADRead
-  Redirect.
-- **Xenoblade Chronicles:** funcionou sem problemas.
-- **Monster Hunter Tri:** reconhecido e respondendo; teste incompleto.
-- **The Last Story:** não conecta (Auto e Bypass); falha igual no módulo
-  oficial v2.1, então não é regressão.
-- **Menu HOME:** o cursor volta ao centro ao soltar o analógico; com um
-  Classic real ele fica parado.
+  compared with the original patch above (Build A). Bluetooth = No,
+  GC2Wiimote = Yes, extension = Classic.
+- **Super Smash Bros. Brawl:** On Build A, Start (mapped to Plus) opened
+  the HOME Menu, and Z+Start (mapped to HOME) acted as Plus. On Build B,
+  Start paused the game and Z+Start opened the HOME Menu. The same pad
+  appeared as both a native GameCube controller and a virtual Classic
+  Controller, even with PADRead set to Redirect.
+- **Xenoblade Chronicles:** No controller issues observed.
+- **Monster Hunter Tri:** Controls appeared to respond, but Start had no
+  visible effect on the screen tested. Full mapping verification is pending.
+- **The Last Story:** Wii Remote communication failed with PADRead set to
+  Auto or Bypass. Stock v2.1 also failed in Nunchuk mode, so the disconnect
+  was not specific to the Classic patch.
+- **HOME Menu:** The virtual controller cursor snapped to center on stick
+  release. A real Classic Controller's cursor stayed in place with the
+  Wii Remote pointer inactive. No snap-back was seen during Brawl gameplay.
