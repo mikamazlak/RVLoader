@@ -4,12 +4,14 @@
 `bt-classic-fix.bin` — bt.bin da v2.1 com o modo Classic Controller
 implementado por patch binário. Validado por emulação (Unicorn, Thumb
 big-endian) executando o construtor de relatório real do módulo com a cave
-nova; **não testado em Wii físico**. O arquivo cresce 512 bytes
+nova. A correção de Plus/HOME (Build B) foi confirmada em Brawl
+no Wii físico. O arquivo cresce 512 bytes
 (23980 → 24492) porque não havia code cave livre no segmento de texto;
 todos os endereços virtuais originais são preservados.
 
 - Original: SHA-256 `1e8c732777859d35a6793c565befc0f10830ea22da989eb345dfd08e5b9fb8e7`
-- Patcheado: SHA-256 `f285926cf36f427067e011f214a23ac84abb7fe3002ffe60f0863b720e8b11d4`
+- Build A (zip original): SHA-256 `f285926cf36f427067e011f214a23ac84abb7fe3002ffe60f0863b720e8b11d4`
+- Build B (saída atual do script): SHA-256 `fe4b52dec69a940c349184ca3e7303bc765e0fe39f95d8fe4ffd85ab76b89490`
 - Script reproduzível: `gc2wiimote-classic-fix.py` (confere o SHA do
   original antes de aplicar; modo `--id-only` gera variante de mesmo
   tamanho só com o ID corrigido, que NÃO faz os botões funcionarem).
@@ -39,7 +41,8 @@ O bt.bin é um ELF ARM big-endian; texto em VA `0x138b0000`
   `checkPressed` original (`0x138b1eea`) e limpa o bit correspondente
   (botões Classic são ativos em 0) numa palavra inicializada em `0xffff`.
   Tabela de máscaras no fim da cave, na ordem DU DD DR DL A B X Y RA LA
-  RD LD Plus Minus Home.
+  RD LD Plus Minus Home. O Build B corrige os valores trocados no
+  Build A: Plus = `0x0400`, Home = `0x0800`.
 - `CC R/L analog` pressionado ⇒ RT/LT = 31 (fundo de curso);
   `CC R/L digital` aciona BRT/BLT **e** BZR/BZL (o mapa não tem campos
   ZL/ZR separados).
@@ -49,7 +52,7 @@ O bt.bin é um ELF ARM big-endian; texto em VA `0x138b0000`
   `0x138b8360`, o mesmo buffer que o caminho Nunchuk usa — ou seja,
   mesmo caminho de leitura/criptografia que já funciona hoje.
 
-## Validação (emulação, não hardware)
+## Validação em emulação
 Executando o construtor real (`0x138b2180`) no Unicorn:
 - Classic com A+DU+R-analog+L-digital e sticks nos extremos:
   `ff c0 9f 1f dd 6e` (esperado, calculado à mão do formato WiiBrew).
@@ -61,11 +64,26 @@ Executando o construtor real (`0x138b2180`) no Unicorn:
 - `SetExtension(2)` grava ID `0000a4200101`; `SetExtension(1)` mantém
   `0000a4200000`.
 
+## Validação em Wii físico
+- **Super Smash Bros. Brawl:** no Build A, Start abriu o menu HOME e
+  Z+Start enviou Plus. Com o mesmo mapa no Build B, Start pausou o jogo
+  como Classic Plus e Z+Start abriu o menu HOME. A entrada dupla
+  (GameCube nativo e Classic virtual) persistiu com PADRead em Redirect.
+- **Xenoblade Chronicles:** funcionou sem problemas no Build B.
+- **Monster Hunter Tri:** o controle foi reconhecido e respondeu no
+  Build B; nem todos os botões e analógicos foram conferidos.
+- **The Last Story:** a mensagem de perda de comunicação com o Wii Remote
+  apareceu com PADRead Auto e Bypass, e também com o módulo oficial v2.1
+  em modo Nunchuk; não é regressão deste patch.
+- **Cursor do menu HOME:** com o Classic virtual, o cursor volta ao
+  centro da tela ao soltar o analógico. Com um Classic real, o cursor fica
+  parado enquanto não há ponteiro do Wii Remote ativo; o ponteiro do Wii
+  Remote virtual parece assumir o controle ao soltar. Sem impacto visto
+  em jogo.
+
+O `bt.bin` dentro de `RVLoader_v2.1-CC-Fixed.zip` agora é o Build B.
+
 ## Limitações honestas
-- **Não testado em Wii físico.** O risco principal é o loader do Hiidra
-  não aceitar o segmento de texto expandido/arquivo maior; se o jogo não
-  abrir ou o GC2Wiimote parar de vez, reverta (abaixo) e use a variante
-  `--id-only` só como diagnóstico.
 - Só formato de dados 0x01 (6 bytes). Jogos que pedem formato 0x02/0x03
   (Classic Pro) não são tratados — a maioria usa 0x01.
 - Calibração da extensão (registros `0x20..`) continua a genérica que o
@@ -78,8 +96,9 @@ Executando o construtor real (`0x138b2180`) no Unicorn:
 1. No USB, faça backup de `rvloader/Hiidra/modules/bt.bin`
    (ex.: renomeie para `bt.bin.orig`).
 2. Copie `bt-classic-fix.bin` para `rvloader/Hiidra/modules/bt.bin`.
-3. No RVLoader, num jogo com suporte a Classic (ex.: VC de SNES ou
-   Mario Kart Wii): B → Bluetooth = No, GC2Wiimote = Yes → Configure:
+3. No RVLoader, escolha um jogo com suporte a Classic, mas sem suporte
+   nativo ao controle de GameCube (ex.: Xenoblade Chronicles), para
+   testar apenas o Classic virtual. B → Bluetooth = No, GC2Wiimote = Yes → Configure:
    extensão Classic, mapeamento completo, salvar com Start.
 4. Abra o jogo e teste D-pad, A/B/X/Y, sticks e L/R.
 
