@@ -17,7 +17,7 @@ end
 function draw(onFocus)
     local lineHeight = 20
     local tempY = 0
-    topBarSetText("Booting Hiidra")
+    topBarSetText("Booting Hiidra", true)
     Gfx.drawImage(hiidraLogo, getDimensions()[1] - hiidraLogoWidth - 16, (getDimensions()[2] - hiidraLogoHeight) // 2)
     Gfx.pushMatrix()
     logLines = Hiidra.getLogLines()

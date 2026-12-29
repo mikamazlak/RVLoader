@@ -1,4 +1,5 @@
 #include <gccore.h>
+#include <wiiuse/wpad.h>
 #include <lua.hpp>
 #include "genpad.h"
 #include "luasupport.h"
@@ -35,6 +36,55 @@ static int lua_Pad_isConnected(lua_State* L) {
     lua_pushboolean(L, connectedPads & (1 << channel));
 
     return 1;
+}
+
+static int lua_Pad_wiiType(lua_State* L) {
+    if (lua_gettop(L) != 1)
+        return luaL_error(L, "wrong number of arguments");
+    u32 channel = luaL_checkinteger(L, 1);
+    if (channel > 3)
+        return luaL_error(L, "pad channel must be 0-3");
+
+    u32 type;
+    s32 result = WPAD_Probe(channel, &type);
+    if (result == WPAD_ERR_NO_CONTROLLER) {
+        lua_pushboolean(L, false);
+    } else if (result == WPAD_ERR_NOT_READY) {
+        // A pending handshake is not a disconnect.
+        lua_pushnil(L);
+    } else if (result != WPAD_ERR_NONE) {
+        return luaL_error(L, "WPAD_Probe failed: %d", result);
+    } else {
+        switch (type) {
+            case WPAD_EXP_NONE:        lua_pushliteral(L, "remote"); break;
+            case WPAD_EXP_NUNCHUK:     lua_pushliteral(L, "nunchuk"); break;
+            case WPAD_EXP_CLASSIC:     lua_pushliteral(L, "classic"); break;
+            case WPAD_EXP_GUITARHERO3: lua_pushliteral(L, "guitar"); break;
+            case WPAD_EXP_WIIBOARD:    lua_pushliteral(L, "board"); break;
+            default:                   lua_pushliteral(L, "unknown"); break;
+        }
+    }
+    return 1;
+}
+
+static int lua_Pad_wiiBattery(lua_State* L) {
+    if (lua_gettop(L) != 2)
+        return luaL_error(L, "wrong number of arguments");
+    u32 channel = luaL_checkinteger(L, 1);
+    if (channel > 3)
+        return luaL_error(L, "pad channel must be 0-3");
+    luaL_checktype(L, 2, LUA_TBOOLEAN);
+
+    if (WPAD_Probe(channel, nullptr) != WPAD_ERR_NONE) {
+        lua_pushnil(L);
+        return 1;
+    }
+    // A status request updates the cached level asynchronously on a later scan.
+    if (lua_toboolean(L, 2))
+        WPAD_PadStatus(channel);
+    lua_pushinteger(L, WPAD_BatteryLevel(channel));
+    lua_pushboolean(L, WPAD_IsBatteryCritical(channel));
+    return 2;
 }
 
 static int lua_Pad_down(lua_State* L) {
@@ -243,6 +293,8 @@ static int lua_Pad_setRumble(lua_State* L) {
 
 static const luaL_Reg Pad_functions[] = {
     {"isConnected", lua_Pad_isConnected},
+    {"wiiType", lua_Pad_wiiType},
+    {"wiiBattery", lua_Pad_wiiBattery},
     {"held", lua_Pad_held},
     {"up", lua_Pad_up},
     {"down", lua_Pad_down},

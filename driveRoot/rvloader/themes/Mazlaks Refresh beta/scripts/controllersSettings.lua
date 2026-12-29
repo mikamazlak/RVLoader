@@ -8,6 +8,20 @@ controllerSettings = class(SettingsMenu)
 buttonsTester = class(SettingsMenu)
 sticksWizard = class(SettingsMenu)
 
+function controllerSettings:updateEntries()
+    local entries = {"buttonsTester"}
+    if Pad.wiiType then
+        table.insert(entries, "controllerStatus")
+    end
+    if self.isGCP2 then
+        for _, name in ipairs({"sticksWizard", "sticksDeadzone", "sticksDeadzoneMode", "triggersMode", "rumble", "saveConfig", "firmwareUpdate"}) do
+            table.insert(entries, name)
+        end
+    end
+    self.selectionEnum = enum(entries)
+    self.selected = self.selected and self.selectionEnum[self.selected.name] or self.selectionEnum[1]
+end
+
 function controllerSettings:init(font, lineHeight, columnWidth, sideMargin)
     SettingsMenu.init(self, font, lineHeight, columnWidth, sideMargin)
 
@@ -27,13 +41,15 @@ function controllerSettings:init(font, lineHeight, columnWidth, sideMargin)
     self.runningSticksWizard = false
     self.oldControllerConnectedStatus = false
     self.isGCP2 = false
-    self.selectionEnum = enum({"buttonsTester"})
-    self.selected = self.selectionEnum[1]
+    self.showingStatus = false
+    self:updateEntries()
     self.buttonsTester = buttonsTester(font, lineHeight, columnWidth, sideMargin, self)
     self.sticksWizard = sticksWizard(font, lineHeight, columnWidth, sideMargin, self)
 end
 
 function controllerSettings:draw(onFocus)
+    if self.showingStatus then return end
+
     if Gcp.isUpdating() == false and self.gcpPrevUpdating then
         self.gcpUpdateTime = Time.getms()
         self.gcpNewVersion = Gcp.getFWVer()
@@ -77,34 +93,25 @@ function controllerSettings:draw(onFocus)
 
     if connected ~= self.oldControllerConnectedStatus then
         self.oldControllerConnectedStatus = connected
-        if connected then
-            --Controller is connected, check if it's GC+2.0
-            if Gcp.isV2() then
-                self.isGCP2 = true
-                self.deadzone = Gcp.getSticksDeadzoneRadius()
-                self.deadzoneMode = Gcp.getSticksDeadzoneMode()
-                self.triggerMode = Gcp.getTriggerMode()
-                self.rumbleIntensity = Gcp.getRumbleIntensity()
-                self.oldDeadzone = self.deadzone
-                self.oldDeadzoneMode = self.deadzoneMode
-                self.oldTriggerMode = self.triggerMode
-                self.oldRumbleIntensity = self.rumbleIntensity
-                self.selectionEnum = enum({"buttonsTester", "sticksWizard", "sticksDeadzone", "sticksDeadzoneMode", "triggersMode", "rumble", "saveConfig", "firmwareUpdate"})
-                self.selected = self.selectionEnum[1]
-            else
-                self.isGCP2 = false
-                self.selectionEnum = enum({"buttonsTester"})
-                self.selected = self.selectionEnum[1]
-            end
-        else
-            self.isGCP2 = false
-            self.selectionEnum = enum({"buttonsTester"})
-            self.selected = self.selectionEnum[1]
+        self.isGCP2 = connected and Gcp.isV2()
+        if self.isGCP2 then
+            self.deadzone = Gcp.getSticksDeadzoneRadius()
+            self.deadzoneMode = Gcp.getSticksDeadzoneMode()
+            self.triggerMode = Gcp.getTriggerMode()
+            self.rumbleIntensity = Gcp.getRumbleIntensity()
+            self.oldDeadzone = self.deadzone
+            self.oldDeadzoneMode = self.deadzoneMode
+            self.oldTriggerMode = self.triggerMode
+            self.oldRumbleIntensity = self.rumbleIntensity
         end
+        self:updateEntries()
     end
 
     self.menuSystem:start(onFocus)
     self.menuSystem:printLine("Buttons tester", self.selected.id)
+    if Pad.wiiType then
+        self.menuSystem:printLine("Controller status", self.selected.id)
+    end
     if self.isGCP2 then
         self.menuSystem:printLine("Sticks wizard", self.selected.id)
         self.menuSystem:printLine("Sticks deadzone:", self.selected.id)
@@ -130,12 +137,19 @@ function controllerSettings:draw(onFocus)
 end
 
 function controllerSettings:handleInputs(onFocus)
+    if self.showingStatus then
+        if Pad.gendown(0).BUTTON_B then
+            self.showingStatus = false
+            topBarControllerStatus(Theme.getControllerPopups(), false)
+        end
+        return
+    end
+
     if Gcp.isUpdating() or (Time.getms() - self.gcpUpdateTime) < self.gcpUpdateTimeout then
         return
     end
 
     if self.runningButtonsTester then
-        topBarDisableWheel()
         self.buttonsTester:handleInputs(onFocus)
         return
     end
@@ -166,7 +180,13 @@ function controllerSettings:handleInputs(onFocus)
 
     if self.selected == self.selectionEnum.buttonsTester then
         if down.BUTTON_A then
+            topBarDisableWheel()
             self.runningButtonsTester = true
+        end
+    elseif self.selected == self.selectionEnum.controllerStatus then
+        if down.BUTTON_A then
+            self.showingStatus = true
+            topBarControllerStatus(Theme.getControllerPopups(), true)
         end
     elseif self.selected == self.selectionEnum.sticksWizard then
         if down.BUTTON_A then
@@ -252,6 +272,9 @@ end
 
 function buttonsTester:draw(onFocus)
     local held = Pad.held(0)
+    local stick = Pad.stick(0)
+    local cStick = Pad.subStick(0)
+    local triggers = Pad.triggers(0)
     local outlineW, outlineH = Gfx.getImageSize(self.Outline_Img)
     local dpadW, dpadH = Gfx.getImageSize(self.Dpad_pressed_Img)
     local outlinePos = {
@@ -316,14 +339,14 @@ function buttonsTester:draw(onFocus)
 
     if held.TRIGGER_L then
         Gfx.drawImage(self.L_pressed_Img, 34, 1)
-    elseif Pad.triggers(0).l > 0 then
+    elseif triggers.l > 0 then
         Gfx.drawImage(self.L_analog_Img, 34, 1)
     else
         Gfx.drawImage(self.L_outline_Img, 34, 1)
     end
     if held.TRIGGER_R then
         Gfx.drawImage(self.R_pressed_Img, 259, 1)
-    elseif Pad.triggers(0).r > 0 then
+    elseif triggers.r > 0 then
         Gfx.drawImage(self.R_analog_Img, 259, 1)
     else
         Gfx.drawImage(self.R_outline_Img, 259, 1)
@@ -334,25 +357,30 @@ function buttonsTester:draw(onFocus)
         Gfx.drawImage(self.Z_outline_Img, 264, 9)
     end
 
-    if Pad.triggers(0).l > 0 then
-        Gfx.print(fonts[12], 18, 1, string.format("%u", Pad.triggers(0).l))
+    if triggers.l > 0 then
+        Gfx.print(fonts[12], 18, 1, string.format("%u", triggers.l))
     end
-    if Pad.triggers(0).r > 0 then
-        Gfx.print(fonts[12], 323, 1, string.format("%u", Pad.triggers(0).r))
+    if triggers.r > 0 then
+        Gfx.print(fonts[12], 323, 1, string.format("%u", triggers.r))
     end
 
     Gfx.pushMatrix()
-    Gfx.translate(44 + Pad.stick(0).x * 20 / 128, 67 - Pad.stick(0).y * 20 / 128)
+    Gfx.translate(44 + stick.x * 20 / 128, 67 - stick.y * 20 / 128)
     Gfx.drawImage(self.Stick_pressed_Img)
     Gfx.popMatrix()
 
     Gfx.pushMatrix()
-    Gfx.translate(217 + Pad.subStick(0).x * 20 / 128, 153 - Pad.subStick(0).y * 20 / 128)
+    Gfx.translate(217 + cStick.x * 20 / 128, 153 - cStick.y * 20 / 128)
     Gfx.drawImage(self.CStick_pressed_Img)
     Gfx.popMatrix()
 
-    Gfx.print(self.menuSystem.font, 0, 280, "Hold A+B to activate rumble");
-    Gfx.print(self.menuSystem.font, 0, 312, "Press L+R to go back");
+    local axisY = outlineH + 4
+    Gfx.print(fonts[16], 0, axisY, "Stick  X: " .. stick.x)
+    Gfx.print(fonts[16], 104, axisY, "Y: " .. stick.y)
+    Gfx.print(fonts[16], 180, axisY, "C-Stick  X: " .. cStick.x)
+    Gfx.print(fonts[16], 300, axisY, "Y: " .. cStick.y)
+    Gfx.print(self.menuSystem.font, 0, 306, "Hold A+B to activate rumble")
+    Gfx.print(self.menuSystem.font, 0, 338, "Press L+R to go back")
     Gfx.popMatrix()
 end
 
@@ -368,6 +396,7 @@ function buttonsTester:handleInputs(onFocus)
     if held.TRIGGER_R and held.TRIGGER_L then
         self.controllerSettings.runningButtonsTester = false
         Pad.setRumble(0, false)
+        topBarEnableWheel()
     end
 end
 

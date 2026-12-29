@@ -249,6 +249,73 @@ void unmountFAT() {
     USB_Deinitialize();
 }
 
+const char* getUSBPortStatus(u32 port) {
+    if (port > 1 || isRunningOnDolphin() || !HAVE_AHBPROT)
+        return "unavailable";
+
+    // IOS device-list order is not port order. Read only the root-hub status
+    // on Hollywood's EHCI and its external OHCI companion (not Bluetooth).
+    constexpr u32 ehci = 0x0D040000;
+    constexpr u32 ohci = 0x0D050000;
+    constexpr u32 portStatus = 0x54;
+    constexpr u32 connected = 1;
+    constexpr u32 ehciEnabled = 1 << 2;
+    constexpr u32 companionOwner = 1 << 13;
+    constexpr u32 lowSpeed = 1 << 9;
+    const u32 params = read32(ehci + 0x04);
+    if ((read32(ehci) & 0xFF) != 0x10 || params == 0xFFFFFFFF || (params & 0xF) <= port)
+        return "unavailable";
+
+    const u32 offset = portStatus + port * sizeof(u32);
+    const u32 status = read32(ehci + offset);
+    const u32 configured = read32(ehci + 0x50);
+    if (status == 0xFFFFFFFF || configured > 1)
+        return "unavailable";
+
+    if ((status & companionOwner) || !configured) {
+        const u32 hub = read32(ohci + 0x48);
+        if (hub == 0xFFFFFFFF || (hub & 0xFF) <= port)
+            return "unavailable";
+        const u32 companion = read32(ohci + offset);
+        if (companion == 0xFFFFFFFF)
+            return "unavailable";
+        if (!(companion & connected))
+            return "empty";
+        return (companion & lowSpeed) ? "lowSpeed" : "fullSpeed";
+    }
+
+    if (!(status & connected))
+        return "empty";
+    return (status & ehciEnabled) ? "highSpeed" : "connected";
+}
+
+const char* getSDCardStatus() {
+    if (isRunningOnDolphin())
+        return __io_wiisd.isInserted() ? "mounted" : "unavailable";
+
+    // GETSTATUS doesn't reset or mount the card like starting the SD driver would.
+    constexpr s32 getStatus = 0x0B;
+    constexpr u32 inserted = 0x1;
+    constexpr u32 locked = 0x4;
+    constexpr u32 initialized = 0x10000;
+    constexpr u32 highCapacity = 0x100000;
+    s32 fd = IOS_Open("/dev/sdio/slot0", IPC_OPEN_READ);
+    if (fd < 0)
+        return "unavailable";
+
+    alignas(32) u32 status[8] = {};
+    s32 result = IOS_Ioctl(fd, getStatus, nullptr, 0, status, sizeof(u32));
+    if (IOS_Close(fd) < 0 || result < 0 || status[0] == 0xFFFFFFFF)
+        return "unavailable";
+    if (!(status[0] & inserted))
+        return "empty";
+    if (status[0] & locked)
+        return "locked";
+    if (!(status[0] & initialized))
+        return "connected";
+    return (status[0] & highCapacity) ? "highCapacity" : "standardCapacity";
+}
+
 void shutdown() {
     // Clear potential homebrew channel stub
     memset((void*)0x80001800, 0, 0x1800);

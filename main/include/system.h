@@ -7,6 +7,8 @@ void patchFSAccess();
 int reloadIOS(int ios, int* ahbprot);
 bool initFAT();
 void unmountFAT();
+const char* getUSBPortStatus(u32 port);
+const char* getSDCardStatus();
 void shutdown();
 void bootDOL(const char* path, const char* args, bool patchMX);
 void bootGCGame(NIN_CFG cfg);

@@ -80,7 +80,7 @@ function MenuSystem:finish()
     Gfx.popMatrix()
 end
 
-function MenuSystem:printLine(str, sel, disabled)
+function MenuSystem:printLine(str, sel, disabled, textColor)
     local oldAlignment = Gfx.getFontVerticalAlignment(self.font)
     local strWidth = Gfx.getTextWidth(self.font, str)
     Gfx.setFontVerticalAlignment(self.font, Gfx.CENTER_ALIGN)
@@ -90,6 +90,8 @@ function MenuSystem:printLine(str, sel, disabled)
     end
     if disabled then
         Gfx.setFontColor(self.font, Gfx.RGBA8(0x86, 0x86, 0x86, 0xFF))
+    elseif textColor then
+        Gfx.setFontColor(self.font, textColor)
     elseif self.lineI == sel then
         Gfx.setFontColor(self.font, Gfx.RGBA8(0xFF, 0xFF, 0xFF, 0xFF))
     else

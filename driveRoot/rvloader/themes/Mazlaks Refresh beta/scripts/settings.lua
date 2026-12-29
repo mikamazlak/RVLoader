@@ -144,6 +144,8 @@ end
 function handleMessage(msg)
     if msg.cmd == TOPBAR_CMD_SETTEXT then
         topBarMessage = msg.text
+    elseif msg.cmd == TOPBAR_CMD_CONTROLLER_STATUS then
+        settingMenus.menuClasses[selected].showingStatus = msg.fullscreen
     elseif msg.cmd == TOPBAR_CMD_DISABLEWHEEL then
         menuWheelEnabled = false
     elseif msg.cmd == TOPBAR_CMD_ENABLEWHEEL then

@@ -103,6 +103,20 @@ To skip a landing page while using the beta theme, turn off **GameCube landing p
 
 RVLoader records the last launched Wii and GameCube titles regardless of the selected theme, so any theme can build on the same supporting features.
 
+**Controller status** is available only in Mazlaks Refresh beta. RVLoader detects controllers silently for the first 3 seconds after the menus appear. After that, a connection or Wii accessory change brings up a strip showing GameCube ports 1-4 and Wii Remote channels 1-4. It stays visible for 5 seconds after the latest change, then fades out over 250 ms. Green icons are connected, a crossed-out icon marks a recent disconnect, and a dash means the slot is empty.
+
+Under **Settings > Loader**, use **A**, **Left** or **Right** to change **Controller popups** (on by default), then select the gold **Save config** row. The change takes effect only after a successful save. Changing just this option does not restart RVLoader.
+
+Under **Settings > Controller**, open **Controller status** for a full-screen live view, even with popups disabled. Use player 1's usual selector wheel to switch sections or press **B** (**1** on a Wii Remote) to return.
+
+Detection uses successful GameCube scans and completed Wii Remote connections, not button presses. Changes must last 100 ms to filter brief scan errors. The display identifies slots, not individual boards. It distinguishes a bare Wii Remote, Nunchuk, Classic Controller and Guitar Hero III guitar when reported by the Wii controller library. The Balance Board normally uses a separate channel outside the four Remote slots.
+
+The **Battery** column estimates each Wii Remote's charge in four bars. **N/A** means no usable reading is available. RVLoader requests a fresh reading when the controller page opens and every 30 seconds while it stays open. Battery changes do not trigger popups.
+
+**Settings > Status** lists memory card slots A and B, physical USB ports 0 and 1, and the SD slot alongside the other detected hardware. It checks these slots once per second while visible, without mounting or resetting storage. It shows memory card capacity (not free blocks), nominal USB link speed (not measured throughput) and SD status when available. **Unavailable** means the port could not be read, not that it is empty. Physical USB status requires hardware access and is unavailable in Dolphin.
+
+**Settings > Controller > Buttons tester** shows live signed X/Y values for the main stick and C-Stick on GameCube port 1. The selector wheel stays disabled during the test. Press **L+R** to return.
+
 ### Key Combinations
 
 #### Safe Menu 

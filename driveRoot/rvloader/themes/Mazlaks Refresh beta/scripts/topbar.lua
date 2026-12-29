@@ -1,6 +1,9 @@
 require 'scripts/enum'
 require 'scripts/topbarcmd'
 
+local controllerStatus, statusFont, statusTitleFont
+local hidePopups = false
+
 function myAtan2(y, x) --This always returns an angle in [0; 2pi)
     local angle = math.atan(y, x) + 2 * math.pi
     return angle % (2 * math.pi)
@@ -18,6 +21,13 @@ function init()
     fonts = {}
     fonts[16] = Gfx.loadFont("/rvloader/themes/main/assets/NotoSansJP-Regular.otf", 16)
 
+    if Pad.wiiType then
+        controllerStatus = require 'scripts/controllerStatus'
+        statusFont = Gfx.loadFont("/rvloader/themes/main/assets/notosans.ttf", 16)
+        statusTitleFont = Gfx.loadFont("/rvloader/themes/main/assets/notosans.ttf", 22)
+        Gfx.setFontVerticalAlignment(statusFont, Gfx.CENTER_ALIGN)
+        Gfx.setFontVerticalAlignment(statusTitleFont, Gfx.CENTER_ALIGN)
+    end
 
     stickLoHiThreshold = 30
     stickHiLoThreshold = 20
@@ -38,7 +48,7 @@ function init()
     nIcons = 8
 end
 
-function draw(onFocus)
+local function drawHeader()
     Gfx.print(fonts[16], 16, 16, topBarMessage)
 
     if Time.available() then
@@ -81,6 +91,18 @@ function draw(onFocus)
         end
         Gfx.popMatrix()
         Gfx.popMatrix()
+    end
+end
+
+function draw(onFocus)
+    local alpha = controllerStatus and not hidePopups and controllerStatus.update(Time.getms())
+    if controllerStatus and controllerStatus.fullscreen then
+        controllerStatus.drawPage(statusFont, statusTitleFont, table.unpack(getDimensions()))
+    else
+        drawHeader()
+        if alpha then
+            controllerStatus.drawPopup(statusFont, alpha, table.unpack(getDimensions()))
+        end
     end
 
     --Menuwheel
@@ -125,11 +147,26 @@ end
 function handleMessage(msg)
     if msg.cmd == TOPBAR_CMD_SETTEXT then
         topBarMessage = msg.text
+        hidePopups = msg.hidePopups
+    elseif msg.cmd == TOPBAR_CMD_CONTROLLER_STATUS then
+        controllerStatus.configure(msg.enabled, msg.fullscreen)
+        if msg.fullscreen then
+            state = states.idle
+        end
     elseif msg.cmd == TOPBAR_CMD_DISABLEWHEEL then
         menuWheelEnabled = false
+        state = states.idle
     elseif msg.cmd == TOPBAR_CMD_ENABLEWHEEL then
         menuWheelEnabled = true
     end
+end
+
+local function switchView(id)
+    if controllerStatus and controllerStatus.fullscreen then
+        controllerStatus.configure(controllerStatus.enabled, false)
+        Theme.sendMessage("SettingsView", {cmd = TOPBAR_CMD_CONTROLLER_STATUS, fullscreen = false})
+    end
+    Gui.switchToElement(id)
 end
 
 function handleInputs(onFocus)
@@ -177,19 +214,19 @@ function handleInputs(onFocus)
     elseif state == states.selectionMade and (Time.getms() - stateTimer) >= timeout then
         state = states.waitForRelease
         if curSelection == 0 then
-            Gui.switchToElement("WiiGamesView")
+            switchView("WiiGamesView")
         elseif curSelection == 1 then
-            Gui.switchToElement("GCGamesView")
+            switchView("GCGamesView")
         elseif curSelection == 2 then
             Sys.bootSysMenu()
         elseif curSelection == 3 then
-            Gui.switchToElement("SettingsView")
+            switchView("SettingsView")
         elseif curSelection == 4 then
-            Gui.switchToElement("WiiChannelsView")
+            switchView("WiiChannelsView")
         elseif curSelection == 5 then
-            Gui.switchToElement("WiiHBView")
+            switchView("WiiHBView")
         elseif curSelection == 7 then
-            Gui.switchToElement("VCGamesView")
+            switchView("VCGamesView")
         end
     elseif state == states.waitForRelease and stickRadius < stickHiLoThreshold then
         state = states.idle

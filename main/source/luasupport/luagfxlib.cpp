@@ -374,6 +374,25 @@ static int lua_Gfx_drawImage(lua_State* L) {
     return 0;
 }
 
+static int lua_Gfx_drawImageAlpha(lua_State* L) {
+    if (lua_gettop(L) != 4)
+        return luaL_error(L, "wrong number of arguments");
+    GuiImage* img = (GuiImage*)luaL_checkinteger(L, 1);
+    if (!img)
+        return luaL_error(L, "wrong pointer to image");
+    float x = luaL_checknumber(L, 2);
+    float y = luaL_checknumber(L, 3);
+    int alpha = luaL_checkinteger(L, 4);
+    if (alpha < 0 || alpha > 255)
+        return luaL_error(L, "image alpha must be 0-255");
+
+    Gfx::pushMatrix();
+    Gfx::translate(x, y);
+    img->drawAlpha(alpha);
+    Gfx::popMatrix();
+    return 0;
+}
+
 static int lua_Gfx_resizeImage(lua_State* L) {
     int argc = lua_gettop(L);
     if (argc != 3) {
@@ -433,6 +452,7 @@ static const luaL_Reg Gfx_functions[] = {
     {"getFontVerticalAlignment", lua_Gfx_getFontVerticalAlignment},
     {"getTextWidth", lua_Gfx_getTextWidth},
     {"drawImage", lua_Gfx_drawImage},
+    {"drawImageAlpha", lua_Gfx_drawImageAlpha},
     {"loadImage", lua_Gfx_loadImage},
     {"resizeImage", lua_Gfx_resizeImage},
     {"getImageSize", lua_Gfx_getImageSize},
